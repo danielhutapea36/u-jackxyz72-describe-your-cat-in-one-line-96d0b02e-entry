@@ -86,6 +86,12 @@ def self_test():
         ("one char", "!", []),
         ("unicode cat", "He naps on the warm printer — rival defeated.", []),
         ("trailing period", CAT_LINE + ".", []),
+        # A line that is exactly at the limit except for a newline is still
+        # two lines, not a valid 200-character entry.
+        ("200th char is newline", "y" * 199 + "\n", ["entry is not a single line"]),
+        # A trailing space is part of the line and stays valid: the gate
+        # counts characters, it does not trim the entry.
+        ("trailing space kept", CAT_LINE + " ", []),
     ]
     failures = 0
     for name, text, expected in cases:
@@ -116,4 +122,14 @@ def self_test():
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "--self-test":
         sys.exit(self_test())
+    if len(sys.argv) > 1 and sys.argv[1] == "--print":
+        # Dry run: show the line and its gate verdict without writing.
+        problems = gate_problems(CAT_LINE)
+        if problems:
+            for problem in problems:
+                print("gate FAIL: %s" % problem, file=sys.stderr)
+            sys.exit(1)
+        print(CAT_LINE)
+        print("gate ok: %d chars" % len(CAT_LINE), file=sys.stderr)
+        sys.exit(0)
     sys.exit(write_entry())
